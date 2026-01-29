@@ -354,11 +354,13 @@
         .collapsible-content {
             max-height: 0;
             overflow: hidden;
-            transition: max-height 0.3s ease;
+            transition: max-height 0.3s ease, overflow 0s 0.3s;
         }
 
         .collapsible-content.open {
             max-height: 600px;
+            overflow: visible;
+            transition: max-height 0.3s ease, overflow 0s 0s;
         }
 
         .collapsible-inner {
