@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Emerytalny</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ===== CSS Variables & Reset ===== */
+        :root {
+            --primary: #1a1a2e;
+            --primary-light: #4a4a6a;
+            --accent: #22c55e;
+            --accent-light: #4ade80;
+            --accent-bg: #f0fdf4;
+            --bg: #ffffff;
+            --card-bg: #ffffff;
+            --text: #1a1a2e;
+            --text-secondary: #6b7280;
+            --text-muted: #9ca3af;
+            --border: #e5e7eb;
+            --border-light: #f3f4f6;
+            --error: #ef4444;
+            --radius: 8px;
+            --radius-lg: 12px;
+            --transition: all 0.15s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        /* ===== Layout ===== */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1.5rem 1rem;
+        }
+
+        header {
+            margin-bottom: 1.5rem;
+        }
+
+        header h1 {
+            color: var(--text);
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            header h1 {
+                font-size: 1.75rem;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .container {
+                padding: 2rem;
+            }
+        }
+
+        /* ===== Cards ===== */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+        }
+
+        .card-title {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-title svg {
+            display: none;
+        }
+
+        /* ===== Form Elements ===== */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.375rem;
+        }
+
+        /* ===== Tooltip ===== */
+        .tooltip {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            border-radius: 50%;
+            font-size: 0.65rem;
+            font-weight: 600;
+            cursor: help;
+            flex-shrink: 0;
+            transition: var(--transition);
+        }
+
+        .tooltip:hover {
+            background: var(--text);
+            border-color: var(--text);
+            color: white;
+        }
+
+        .tooltip-content {
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 260px;
+            padding: 0.75rem;
+            background: var(--text);
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 400;
+            line-height: 1.5;
+            border-radius: var(--radius);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.15s ease, visibility 0.15s ease;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .tooltip-content::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 6px solid transparent;
+            border-top-color: var(--text);
+        }
+
+        .tooltip:hover .tooltip-content,
+        .tooltip:focus .tooltip-content {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        @media (max-width: 400px) {
+            .tooltip-content {
+                width: 200px;
+                left: 0;
+                transform: translateX(-10px);
+            }
+            .tooltip-content::after {
+                left: 20px;
+            }
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-prefix,
+        .input-suffix {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            pointer-events: none;
+        }
+
+        .input-prefix {
+            left: 0.75rem;
+        }
+
+        .input-suffix {
+            right: 0.75rem;
+        }
+
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 0.625rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 0.9rem;
+            color: var(--text);
+            background: var(--card-bg);
+            transition: var(--transition);
+        }
+
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--text-secondary);
+        }
+
+        input.has-prefix {
+            padding-left: 1.5rem;
+        }
+
+        input.has-suffix {
+            padding-right: 2.25rem;
+        }
+
+        input.error {
+            border-color: var(--error);
+        }
+
+        .error-message {
+            color: var(--error);
+            font-size: 0.7rem;
+            margin-top: 0.25rem;
+            display: none;
+        }
+
+        .error-message.visible {
+            display: block;
+        }
+
+        /* Remove number input arrows */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* ===== Toggle Switch ===== */
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+        }
+
+        .toggle-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .toggle {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            cursor: pointer;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            inset: 0;
+            background: var(--border);
+            border-radius: 24px;
+            transition: var(--transition);
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            left: 3px;
+            bottom: 3px;
+            background: white;
+            border-radius: 50%;
+            transition: var(--transition);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+        }
+
+        .toggle input:checked + .toggle-slider {
+            background: var(--accent);
+        }
+
+        .toggle input:checked + .toggle-slider::before {
+            transform: translateX(20px);
+        }
+
+        /* ===== Collapsible ===== */
+        .collapsible-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .collapsible-icon {
+            width: 20px;
+            height: 20px;
+            color: var(--text-muted);
+            transition: transform 0.2s ease;
+        }
+
+        .collapsible-header.open .collapsible-icon {
+            transform: rotate(180deg);
+        }
+
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .collapsible-content.open {
+            max-height: 600px;
+        }
+
+        .collapsible-inner {
+            padding-top: 1rem;
+        }
+
+        /* ===== Results Dashboard - mycapitally style ===== */
+        .results-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+        }
+
+        .results-card .card-title {
+            color: var(--text-secondary);
+        }
+
+        .result-main {
+            padding: 0.5rem 0 1.25rem;
+            border-bottom: 1px solid var(--border-light);
+            margin-bottom: 1.25rem;
+        }
+
+        .result-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .result-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.1;
+            letter-spacing: -0.5px;
+        }
+
+        .result-value .currency {
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .result-value .period {
+            font-size: 1rem;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        .result-change {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--accent);
+            margin-top: 0.25rem;
+        }
+
+        .result-secondary {
+            margin-bottom: 1.25rem;
+        }
+
+        .result-secondary-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 0.125rem;
+        }
+
+        .result-secondary-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.3px;
+        }
+
+        .result-secondary-note {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .result-summary {
+            background: var(--border-light);
+            border-radius: var(--radius);
+            padding: 0.875rem;
+        }
+
+        .result-summary h4 {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .result-summary ul {
+            list-style: none;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .result-summary li {
+            padding: 0.2rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .result-summary li::before {
+            content: '';
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        /* ===== Chart ===== */
+        .chart-card {
+            grid-column: 1 / -1;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 280px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 320px;
+            }
+        }
+
+        /* ===== Stats Row ===== */
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-item {
+            padding: 0.75rem;
+            background: var(--border-light);
+            border-radius: var(--radius);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 0.125rem;
+        }
+
+        .stat-value {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        /* ===== Utility ===== */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            border: 0;
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--border-light);
+            margin: 0.75rem 0;
+        }
+
+        /* ===== Responsive adjustments ===== */
+        @media (max-width: 767px) {
+            .result-value {
+                font-size: 2rem;
+            }
+            .result-secondary-value {
+                font-size: 1.25rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Kalkulator Oszczędności Emerytalnych</h1>
+            <p>Zaplanuj swoją przyszłość finansową z pewnością</p>
+        </header>
+
+        <div class="main-grid">
+            <!-- Basic Inputs Card -->
+            <div class="card">
+                <h2 class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                    Podstawowe informacje
+                </h2>
+
+                <div class="form-group">
+                    <label for="desiredIncome">
+                        Pożądany miesięczny dochód na emeryturze (netto)
+                        <span class="tooltip" tabindex="0" role="button" aria-label="Więcej informacji">
+                            ?
+                            <span class="tooltip-content">Podaj kwotę w dzisiejszych pieniądzach – inflację uwzględnimy automatycznie w obliczeniach. Pomyśl, ile potrzebujesz miesięcznie na życie na poziomie, który Ci odpowiada.</span>
+                        </span>
+                    </label>
+                    <div class="input-wrapper">
+                        <input type="number" id="desiredIncome" class="has-suffix" value="3000" min="0" step="100" aria-describedby="desiredIncome-error">
+                        <span class="input-suffix">zł</span>
+                    </div>
+                    <p class="error-message" id="desiredIncome-error">Proszę podać prawidłową kwotę</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="statePension">
+                        Oczekiwana emerytura państwowa (ZUS)
+                        <span class="tooltip" tabindex="0" role="button" aria-label="Więcej informacji">
+                            ?
+                            <span class="tooltip-content">Sprawdź swoją prognozowaną emeryturę na koncie ZUS (zus.pl). Jeśli nie znasz dokładnej kwoty, przyjmij ostrożne założenie – lepiej zaplanować więcej niż mniej.</span>
+                        </span>
+                    </label>
+                    <div class="input-wrapper">
+                        <input type="number" id="statePension" class="has-suffix" value="2000" min="0" step="100" aria-describedby="statePension-error">
+                        <span class="input-suffix">zł</span>
+                    </div>
+                    <p class="error-message" id="statePension-error">Proszę podać prawidłową kwotę</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="yearsToRetirement">
+                        Lat do emerytury
+                        <span class="tooltip" tabindex="0" role="button" aria-label="Więcej informacji">
+                            ?
+                            <span class="tooltip-content">Ile lat zostało Ci do planowanej emerytury? Np. jeśli masz 30 lat i planujesz przejść na emeryturę w wieku 65 lat, wpisz 35 (65 − 30 = 35).</span>
+                        </span>
+                    </label>
+                    <input type="number" id="yearsToRetirement" value="35" min="1" max="60" step="1" aria-describedby="yearsToRetirement-error">
+                    <p class="error-message" id="yearsToRetirement-error">Proszę podać wartość między 1 a 60</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="retirementDuration">
+                        Planowany czas trwania emerytury
+                        <span class="tooltip" tabindex="0" role="button" aria-label="Więcej informacji">
+                            ?
+                            <span class="tooltip-content">Na ile lat ma wystarczyć Twój kapitał emerytalny? Weź pod uwagę średnią długość życia i swoje zdrowie. Lepiej zaplanować dłużej – 20-25 lat to rozsądne minimum.</span>
+                        </span>
+                    </label>
+                    <select id="retirementDuration">
+                        <option value="5">5 lat</option>
+                        <option value="10">10 lat</option>
+                        <option value="15">15 lat</option>
+                        <option value="20" selected>20 lat</option>
+                        <option value="25">25 lat</option>
+                        <option value="30">30 lat</option>
+                        <option value="35">35 lat</option>
+                        <option value="40">40 lat</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="currentSavings">
+                        Aktualne oszczędności emerytalne
+                        <span class="tooltip" tabindex="0" role="button" aria-label="Więcej informacji">
+                            ?
+                            <span class="tooltip-content">Wpisz sumę środków już odłożonych na emeryturę (IKE, IKZE, PPK, PPE, lub inne inwestycje długoterminowe). Uwzględnimy je w obliczeniach.</span>
+                        </span>
+                    </label>
+                    <div class="input-wrapper">
+                        <input type="number" id="currentSavings" class="has-suffix" value="0" min="0" step="1000" aria-describedby="currentSavings-error">
+                        <span class="input-suffix">zł</span>
+                    </div>
+                    <p class="error-message" id="currentSavings-error">Proszę podać prawidłową kwotę</p>
+                </div>
+            </div>
+
+            <!-- Results Dashboard -->
+            <div class="card results-card">
+                <h2 class="card-title">Wyniki</h2>
+
+                <div class="result-main">
+                    <p class="result-label">Miesięczna kwota do oszczędzania</p>
+                    <p class="result-value">
+                        <span id="monthlySavings">0</span><span class="currency"> zł</span>
+                    </p>
+                    <p class="result-change">na miesiąc przez <span id="summaryYears">35</span> lat</p>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-item">
+                        <p class="stat-label">Docelowy kapitał</p>
+                        <p class="stat-value"><span id="targetNestEgg">0</span> zł</p>
+                    </div>
+                    <div class="stat-item">
+                        <p class="stat-label">Wartość dziś</p>
+                        <p class="stat-value"><span id="todaysValue">0</span> zł</p>
+                    </div>
+                </div>
+
+                <div class="result-summary">
+                    <h4>Założenia</h4>
+                    <ul>
+                        <li><span id="summaryDuration">20</span> lat na emeryturze</li>
+                        <li><span id="summaryGap">1 000</span> zł/mies. luki dochodowej</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Advanced Settings Card -->
+            <div class="card">
+                <div class="collapsible-header" onclick="toggleAdvanced()" role="button" aria-expanded="false" aria-controls="advancedContent">
+                    <h2 class="card-title" style="margin-bottom: 0;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        Ustawienia zaawansowane
+                    </h2>
+                    <svg class="collapsible-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+
+                <div class="collapsible-content" id="advancedContent">
+                    <div class="collapsible-inner">
+                        <div class="form-group">
+                            <label for="preRetirementReturn">
+                                Roczna stopa zwrotu przed emeryturą
+                                <span class="tooltip" tabindex="0" role="button" aria-label="Więcej informacji">
+                                    ?
+                                    <span class="tooltip-content">Nominalna roczna stopa zwrotu z Twoich inwestycji. Bądź realistą – dla portfela akcji i obligacji rozsądne założenie to ok. 2-3 punkty procentowe ponad inflację (czyli 5-6% przy inflacji 2,5%).</span>
+                                </span>
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="number" id="preRetirementReturn" class="has-suffix" value="5.5" min="0" max="20" step="0.1" aria-describedby="preRetirementReturn-error">
+                                <span class="input-suffix">%</span>
+                            </div>
+                            <p class="error-message" id="preRetirementReturn-error">Proszę podać wartość między 0 a 20</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="postRetirementReturn">
+                                Roczna stopa zwrotu na emeryturze
+                                <span class="tooltip" tabindex="0" role="button" aria-label="Więcej informacji">
+                                    ?
+                                    <span class="tooltip-content">Po przejściu na emeryturę większość osób inwestuje bardziej zachowawczo. Przyjmij niższą stopę zwrotu niż przed emeryturą – typowo 2-4% dla bezpieczniejszego portfela.</span>
+                                </span>
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="number" id="postRetirementReturn" class="has-suffix" value="3.0" min="0" max="20" step="0.1" aria-describedby="postRetirementReturn-error">
+                                <span class="input-suffix">%</span>
+                            </div>
+                            <p class="error-message" id="postRetirementReturn-error">Proszę podać wartość między 0 a 20</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="inflationRate">
+                                Oczekiwana stopa inflacji
+                                <span class="tooltip" tabindex="0" role="button" aria-label="Więcej informacji">
+                                    ?
+                                    <span class="tooltip-content">Długoterminowa średnia inflacja. Cel inflacyjny NBP to 2,5% rocznie – to rozsądne założenie dla wieloletnich prognoz.</span>
+                                </span>
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="number" id="inflationRate" class="has-suffix" value="2.5" min="0" max="15" step="0.1" aria-describedby="inflationRate-error">
+                                <span class="input-suffix">%</span>
+                            </div>
+                            <p class="error-message" id="inflationRate-error">Proszę podać wartość między 0 a 15</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="taxRate">
+                                Stawka podatku od zysków kapitałowych
+                                <span class="tooltip" tabindex="0" role="button" aria-label="Więcej informacji">
+                                    ?
+                                    <span class="tooltip-content">Tzw. „podatek Belki" – w Polsce wynosi 19%. Ta część Twoich zysków inwestycyjnych jest co roku odprowadzana do budżetu (chyba że korzystasz z IKE/IKZE).</span>
+                                </span>
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="number" id="taxRate" class="has-suffix" value="19" min="0" max="50" step="1" aria-describedby="taxRate-error">
+                                <span class="input-suffix">%</span>
+                            </div>
+                            <p class="error-message" id="taxRate-error">Proszę podać wartość między 0 a 50</p>
+                        </div>
+
+                        <div class="divider"></div>
+
+                        <div class="toggle-group">
+                            <span class="toggle-label">
+                                Podatek przed emeryturą
+                                <span class="tooltip" tabindex="0" role="button" aria-label="Więcej informacji">
+                                    ?
+                                    <span class="tooltip-content">Włącz, jeśli inwestujesz poza IKE/IKZE/PPE – podatek będzie pobierany od zysków. Wyłącz, jeśli korzystasz wyłącznie z kont zwolnionych z podatku.</span>
+                                </span>
+                            </span>
+                            <label class="toggle">
+                                <input type="checkbox" id="taxPreRetirement" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-group">
+                            <span class="toggle-label">
+                                Podatek na emeryturze
+                                <span class="tooltip" tabindex="0" role="button" aria-label="Więcej informacji">
+                                    ?
+                                    <span class="tooltip-content">Włącz, jeśli na emeryturze będziesz inwestować poza produktami zwolnionymi z podatku (IKE/IKZE). W większości przypadków warto zostawić włączone.</span>
+                                </span>
+                            </span>
+                            <label class="toggle">
+                                <input type="checkbox" id="taxPostRetirement" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart Card -->
+            <div class="card chart-card">
+                <h2 class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 3v18h18"/>
+                        <path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/>
+                    </svg>
+                    Prognozowany wzrost portfela
+                </h2>
+                <div class="chart-container">
+                    <canvas id="growthChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== DOM Elements =====
+        const inputs = {
+            desiredIncome: document.getElementById('desiredIncome'),
+            statePension: document.getElementById('statePension'),
+            yearsToRetirement: document.getElementById('yearsToRetirement'),
+            retirementDuration: document.getElementById('retirementDuration'),
+            currentSavings: document.getElementById('currentSavings'),
+            preRetirementReturn: document.getElementById('preRetirementReturn'),
+            postRetirementReturn: document.getElementById('postRetirementReturn'),
+            inflationRate: document.getElementById('inflationRate'),
+            taxRate: document.getElementById('taxRate'),
+            taxPreRetirement: document.getElementById('taxPreRetirement'),
+            taxPostRetirement: document.getElementById('taxPostRetirement')
+        };
+
+        const outputs = {
+            monthlySavings: document.getElementById('monthlySavings'),
+            targetNestEgg: document.getElementById('targetNestEgg'),
+            todaysValue: document.getElementById('todaysValue'),
+            summaryYears: document.getElementById('summaryYears'),
+            summaryDuration: document.getElementById('summaryDuration'),
+            summaryGap: document.getElementById('summaryGap')
+        };
+
+        let chart = null;
+
+        // ===== Utility Functions =====
+
+        /**
+         * Format number with thousand separators (Polish locale)
+         */
+        function formatNumber(num, decimals = 0) {
+            return Math.round(num).toLocaleString('pl-PL', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        /**
+         * Get numeric value from input, with fallback
+         */
+        function getValue(input, fallback = 0) {
+            const val = parseFloat(input.value);
+            return isNaN(val) ? fallback : val;
+        }
+
+        /**
+         * Validate input and show/hide error
+         */
+        function validateInput(input, min, max) {
+            const val = parseFloat(input.value);
+            const errorEl = document.getElementById(`${input.id}-error`);
+            const isValid = !isNaN(val) && val >= min && val <= max;
+
+            if (errorEl) {
+                input.classList.toggle('error', !isValid);
+                errorEl.classList.toggle('visible', !isValid);
+            }
+
+            return isValid;
+        }
+
+        // ===== Calculation Functions =====
+
+        /**
+         * Calculate the target nest egg needed at retirement start
+         * Uses present value of inflation-adjusted withdrawals during retirement
+         */
+        function calculateTargetNestEgg(annualShortfall, yearsToRetirement, retirementYears,
+                                         postReturnNet, inflation) {
+            let target = 0;
+            let pvFactor = 1;
+
+            for (let n = 1; n <= retirementYears; n++) {
+                // Inflation-adjusted withdrawal for year n of retirement
+                // The shortfall grows with inflation from today to year (yearsToRetirement + n - 1)
+                const withdrawal = annualShortfall * Math.pow(1 + inflation, yearsToRetirement + n - 1);
+
+                // Discount factor: each year discounted by post-retirement net return
+                // Year 1 withdrawal happens at start of retirement, so pvFactor starts at 1
+                target += withdrawal * pvFactor;
+
+                // Update PV factor for next year
+                pvFactor = pvFactor / (1 + postReturnNet);
+            }
+
+            return target;
+        }
+
+        /**
+         * Calculate future value of current savings at retirement
+         */
+        function calculateFVCurrentSavings(currentSavings, preReturnNet, years) {
+            return currentSavings * Math.pow(1 + preReturnNet, years);
+        }
+
+        /**
+         * Calculate future value annuity factor for annual payments at start of year
+         * This represents the accumulation of annual $1 payments over the savings period
+         */
+        function calculateFVAnnuityFactor(preReturnNet, years) {
+            let factor = 0;
+            for (let n = 1; n <= years; n++) {
+                // Payment made at start of year n compounds for (years - n + 1) years until retirement
+                // But the formula sums (1 + r)^n for n=1 to years
+                factor += Math.pow(1 + preReturnNet, n);
+            }
+            return factor;
+        }
+
+        /**
+         * Main calculation function
+         * Returns all computed values needed for display
+         */
+        function calculate() {
+            // Get all input values
+            const desiredIncome = getValue(inputs.desiredIncome, 3000);
+            const statePension = getValue(inputs.statePension, 2000);
+            const yearsToRetirement = Math.max(1, getValue(inputs.yearsToRetirement, 35));
+            const retirementDuration = getValue(inputs.retirementDuration, 20);
+            const currentSavings = getValue(inputs.currentSavings, 0);
+            const preReturn = getValue(inputs.preRetirementReturn, 5.5) / 100;
+            const postReturn = getValue(inputs.postRetirementReturn, 3) / 100;
+            const inflation = getValue(inputs.inflationRate, 2.5) / 100;
+            const taxRate = getValue(inputs.taxRate, 19) / 100;
+            const taxPre = inputs.taxPreRetirement.checked;
+            const taxPost = inputs.taxPostRetirement.checked;
+
+            // Calculate net returns (after tax if applicable)
+            const preReturnNet = taxPre ? preReturn * (1 - taxRate) : preReturn;
+            const postReturnNet = taxPost ? postReturn * (1 - taxRate) : postReturn;
+
+            // Monthly shortfall (income gap)
+            const monthlyShortfall = Math.max(0, desiredIncome - statePension);
+            const annualShortfall = monthlyShortfall * 12;
+
+            // Target nest egg at retirement
+            const targetNestEgg = calculateTargetNestEgg(
+                annualShortfall,
+                yearsToRetirement,
+                retirementDuration,
+                postReturnNet,
+                inflation
+            );
+
+            // Future value of current savings
+            const fvCurrentSavings = calculateFVCurrentSavings(currentSavings, preReturnNet, yearsToRetirement);
+
+            // Calculate required annual savings
+            const fvAnnuityFactor = calculateFVAnnuityFactor(preReturnNet, yearsToRetirement);
+            const remainingTarget = Math.max(0, targetNestEgg - fvCurrentSavings);
+            const annualSavings = fvAnnuityFactor > 0 ? remainingTarget / fvAnnuityFactor : 0;
+            const monthlySavings = annualSavings / 12;
+
+            // Today's value of target (discounted by inflation)
+            const todaysValue = targetNestEgg / Math.pow(1 + inflation, yearsToRetirement);
+
+            return {
+                monthlySavings,
+                annualSavings,
+                targetNestEgg,
+                todaysValue,
+                monthlyShortfall,
+                yearsToRetirement,
+                retirementDuration,
+                preReturnNet,
+                postReturnNet,
+                inflation,
+                currentSavings,
+                fvCurrentSavings
+            };
+        }
+
+        /**
+         * Generate chart data points for portfolio growth visualization
+         */
+        function generateChartData(results) {
+            const {
+                annualSavings,
+                yearsToRetirement,
+                retirementDuration,
+                preReturnNet,
+                postReturnNet,
+                inflation,
+                currentSavings,
+                monthlyShortfall
+            } = results;
+
+            const labels = [];
+            const portfolioValues = [];
+            const annualShortfall = monthlyShortfall * 12;
+
+            let portfolio = currentSavings;
+
+            // Accumulation phase (pre-retirement)
+            for (let year = 0; year <= yearsToRetirement; year++) {
+                labels.push(year === 0 ? 'Dziś' : `Rok ${year}`);
+                portfolioValues.push(Math.round(portfolio));
+
+                if (year < yearsToRetirement) {
+                    // Add annual savings at start of year, then grow
+                    portfolio = (portfolio + annualSavings) * (1 + preReturnNet);
+                }
+            }
+
+            // Drawdown phase (post-retirement)
+            for (let year = 1; year <= retirementDuration; year++) {
+                const retirementYear = yearsToRetirement + year;
+                labels.push(`Rok ${retirementYear}`);
+
+                // Withdrawal amount (inflation-adjusted)
+                const withdrawal = annualShortfall * Math.pow(1 + inflation, yearsToRetirement + year - 1);
+
+                // Subtract withdrawal at start of year, then remaining grows
+                portfolio = Math.max(0, (portfolio - withdrawal) * (1 + postReturnNet));
+                portfolioValues.push(Math.round(portfolio));
+            }
+
+            return { labels, portfolioValues, retirementIndex: yearsToRetirement };
+        }
+
+        // ===== Chart Functions =====
+
+        /**
+         * Initialize or update the Chart.js chart
+         */
+        function updateChart(results) {
+            const { labels, portfolioValues, retirementIndex } = generateChartData(results);
+
+            const ctx = document.getElementById('growthChart').getContext('2d');
+
+            // Create gradient for pre-retirement phase (green)
+            const gradientPre = ctx.createLinearGradient(0, 0, 0, 280);
+            gradientPre.addColorStop(0, 'rgba(34, 197, 94, 0.15)');
+            gradientPre.addColorStop(1, 'rgba(34, 197, 94, 0)');
+
+            // Create gradient for post-retirement phase (red/orange)
+            const gradientPost = ctx.createLinearGradient(0, 0, 0, 280);
+            gradientPost.addColorStop(0, 'rgba(239, 68, 68, 0.1)');
+            gradientPost.addColorStop(1, 'rgba(239, 68, 68, 0)');
+
+            // Split data for two-colored line
+            const preRetirementData = portfolioValues.map((v, i) => i <= retirementIndex ? v : null);
+            const postRetirementData = portfolioValues.map((v, i) => i >= retirementIndex ? v : null);
+
+            const data = {
+                labels,
+                datasets: [
+                    {
+                        label: 'Oszczędzanie',
+                        data: preRetirementData,
+                        borderColor: '#22c55e',
+                        backgroundColor: gradientPre,
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 4,
+                        pointHoverBackgroundColor: '#22c55e',
+                        pointHoverBorderColor: '#fff',
+                        pointHoverBorderWidth: 2
+                    },
+                    {
+                        label: 'Wypłaty',
+                        data: postRetirementData,
+                        borderColor: '#ef4444',
+                        backgroundColor: gradientPost,
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 4,
+                        pointHoverBackgroundColor: '#ef4444',
+                        pointHoverBorderColor: '#fff',
+                        pointHoverBorderWidth: 2
+                    }
+                ]
+            };
+
+            const config = {
+                type: 'line',
+                data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 16,
+                                boxWidth: 6,
+                                boxHeight: 6,
+                                font: {
+                                    size: 12
+                                },
+                                color: '#6b7280'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1a1a2e',
+                            padding: 10,
+                            cornerRadius: 6,
+                            titleFont: { size: 12, weight: '500' },
+                            bodyFont: { size: 12 },
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.raw === null) return null;
+                                    return `${formatNumber(context.raw)} zł`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            border: {
+                                display: false
+                            },
+                            ticks: {
+                                maxRotation: 0,
+                                font: { size: 11 },
+                                color: '#9ca3af',
+                                callback: function(value, index) {
+                                    const total = this.getLabelForValue(value);
+                                    if (labels.length > 30 && index % 10 !== 0 && index !== retirementIndex) {
+                                        return '';
+                                    }
+                                    return total;
+                                }
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            border: {
+                                display: false
+                            },
+                            grid: {
+                                color: '#f3f4f6'
+                            },
+                            ticks: {
+                                font: { size: 11 },
+                                color: '#9ca3af',
+                                padding: 8,
+                                callback: function(value) {
+                                    if (value >= 1000000) {
+                                        return (value / 1000000).toFixed(1) + ' mln';
+                                    } else if (value >= 1000) {
+                                        return (value / 1000).toFixed(0) + ' tys.';
+                                    }
+                                    return value;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            if (chart) {
+                chart.destroy();
+            }
+            chart = new Chart(ctx, config);
+        }
+
+        // ===== UI Update Functions =====
+
+        /**
+         * Update all result displays
+         */
+        function updateResults() {
+            const results = calculate();
+
+            // Update main results
+            outputs.monthlySavings.textContent = formatNumber(results.monthlySavings);
+            outputs.targetNestEgg.textContent = formatNumber(results.targetNestEgg);
+            outputs.todaysValue.textContent = formatNumber(results.todaysValue);
+
+            // Update summary
+            outputs.summaryYears.textContent = results.yearsToRetirement;
+            outputs.summaryDuration.textContent = results.retirementDuration;
+            outputs.summaryGap.textContent = formatNumber(results.monthlyShortfall);
+
+            // Update chart
+            updateChart(results);
+        }
+
+        /**
+         * Toggle advanced settings visibility
+         */
+        function toggleAdvanced() {
+            const header = document.querySelector('.collapsible-header');
+            const content = document.getElementById('advancedContent');
+
+            header.classList.toggle('open');
+            content.classList.toggle('open');
+
+            const isOpen = content.classList.contains('open');
+            header.setAttribute('aria-expanded', isOpen);
+        }
+
+        // ===== Event Listeners =====
+
+        // Add input listeners for real-time calculation
+        Object.values(inputs).forEach(input => {
+            if (input.type === 'checkbox') {
+                input.addEventListener('change', updateResults);
+            } else {
+                input.addEventListener('input', () => {
+                    // Validate based on input type
+                    if (input.id === 'yearsToRetirement') {
+                        validateInput(input, 1, 60);
+                    } else if (input.id.includes('Return') || input.id === 'inflationRate') {
+                        validateInput(input, 0, 20);
+                    } else if (input.id === 'taxRate') {
+                        validateInput(input, 0, 50);
+                    }
+                    updateResults();
+                });
+            }
+        });
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            updateResults();
+        });
+    </script>
+</body>
+</html>
